@@ -17,9 +17,11 @@ Home Assistant custom integration and standalone verification CLI for **MyPup** 
 - **Buttons & Services:**
   - **Unlock ready locker** button (`button.*_unlock_ready_locker`) & **Refresh parcels** button (`button.*_refresh_parcels`).
   - **`mypup.unlock_locker`** action (supports `shipment_uid`, `locker`, `config_entry_id`, and optional response data).
-- **Automation Events:**
-  - `mypup_parcel_incoming` — fired when a shipment enters an incoming state (after startup).
-  - `mypup_parcel_ready` — fired when a shipment transitions to `ReadyForPickup` (includes `locker`, `pin`, `qr_code`, etc.).
+- **Events:**
+  - **Parcel** event entity (`event.*_parcel`) with event types:
+    - `incoming` (**Incoming**) — fired when a shipment enters an incoming state (after startup).
+    - `ready` (**Ready for pickup**) — fired when a shipment transitions to `ReadyForPickup` (includes `locker`, `pin`, `qr_code`, etc.).
+  - *Heads up:* When multiple parcels change state in the same polling cycle, MyPup emits one event per parcel with a brief delay between them—set `mode: queued` (or `parallel`) on notification automations so simultaneous parcel events aren't skipped.
 - **Diagnostics:** Download redacted diagnostics directly from the integration page.
 
 ## Installation (HACS)
@@ -29,9 +31,9 @@ Home Assistant custom integration and standalone verification CLI for **MyPup** 
 3. Install **MyPup** and perform a **full Home Assistant restart**.
 4. Go to **Settings → Devices & services → Add integration → MyPup** and follow the **Session Cookie** (recommended) or **Access Token** steps.
 
-## Dashboard Examples
+## Dashboard & Automation Examples
 
-See [EXAMPLES.md](EXAMPLES.md) for copy-paste dashboard cards covering **Ready for Pickup**, **Incoming**, **Previous**, and **All Parcels** in two styles:
+See [EXAMPLES.md](EXAMPLES.md) for copy-paste dashboard cards covering **Ready for Pickup**, **Incoming**, **Previous**, and **All Parcels** in two styles (plus an automation example for the **Parcel** event entity):
 - **Basic Home Assistant** (built-in Markdown card, no custom cards required)
 - **Streamline Card + Mushroom** (`custom:streamline-card` + `custom:mushroom-template-card`)
 

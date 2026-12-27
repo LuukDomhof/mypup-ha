@@ -233,3 +233,37 @@ variables:
   - entity: sensor.mypup_my_pickup_point_all_parcels
   - max_items: 10
 ```
+
+---
+
+## 3. Automation Examples
+
+> **Heads up:** When multiple parcels transition in the same polling cycle, MyPup emits one event per parcel with a short delay between them. Use `mode: queued` (or `parallel`) on your automation so Home Assistant doesn't drop the second parcel notification.
+
+### 3.1 Notify When a Parcel Is Ready for Pickup
+
+Replace `event.mypup_my_pickup_point_parcel` and `notify.notify` with your own entity ID and notification service.
+
+```yaml
+alias: MyPup Parcel Ready Notification
+mode: queued
+triggers:
+  - trigger: state
+    entity_id: event.mypup_my_pickup_point_parcel
+    not_from:
+      - unavailable
+    not_to:
+      - unknown
+      - unavailable
+conditions:
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.event_type == 'ready' }}"
+actions:
+  - action: notify.notify
+    data:
+      title: MyPup parcel ready
+      message: >-
+        {{ trigger.to_state.attributes.description or trigger.to_state.attributes.reference_no }}
+        is ready in locker {{ trigger.to_state.attributes.locker }}.
+        PIN: {{ trigger.to_state.attributes.pin or 'N/A' }}
+```

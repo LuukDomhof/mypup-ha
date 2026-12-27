@@ -37,5 +37,6 @@ INCOMING_STATES = frozenset(
     }
 )
 
-EVENT_PARCEL_INCOMING = "mypup_parcel_incoming"
-EVENT_PARCEL_READY = "mypup_parcel_ready"
+EVENT_TYPE_PARCEL_INCOMING = "incoming"
+EVENT_TYPE_PARCEL_READY = "ready"
+EVENT_EMIT_DELAY_SECONDS = 0.02

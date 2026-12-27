@@ -80,6 +80,19 @@
       "refresh_parcels": {
         "name": "Refresh parcels"
       }
+    },
+    "event": {
+      "parcel": {
+        "name": "Parcel",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "incoming": "Incoming",
+              "ready": "Ready for pickup"
+            }
+          }
+        }
+      }
     }
   },
   "services": {

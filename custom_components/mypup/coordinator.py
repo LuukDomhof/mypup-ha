@@ -25,8 +25,8 @@ from .const import (
     DEFAULT_SCAN_INTERVAL_MINUTES,
     DEFAULT_SHIPMENTS_LIMIT,
     DOMAIN,
-    EVENT_PARCEL_INCOMING,
-    EVENT_PARCEL_READY,
+    EVENT_TYPE_PARCEL_INCOMING,
+    EVENT_TYPE_PARCEL_READY,
     INCOMING_STATES,
     STATE_READY_FOR_PICKUP,
 )
@@ -97,6 +97,13 @@ class MyPupDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.client = client
         self.entry = entry
         self._known_states: dict[str, str] | None = None
+        self._pending_parcel_events: list[tuple[str, dict[str, Any]]] = []
+
+    def pop_pending_parcel_events(self) -> list[tuple[str, dict[str, Any]]]:
+        """Return and clear pending parcel transition events from the latest poll."""
+        events = self._pending_parcel_events
+        self._pending_parcel_events = []
+        return events
 
     async def _async_fetch_access_codes(self, shipment_uid: str) -> dict[str, str | None]:
         """Fetch PIN and QR code for a ReadyForPickup shipment, returning empty on error."""
@@ -117,12 +124,12 @@ class MyPupDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
         return {"pin": pin, "qr_code": qr_code}
 
-    def _fire_transition_events(
+    def _collect_transition_events(
         self,
         items: list[dict[str, Any]],
         access_codes: dict[str, dict[str, str | None]],
-    ) -> None:
-        """Fire HA events when shipments transition into incoming or ready states."""
+    ) -> list[tuple[str, dict[str, Any]]]:
+        """Collect typed parcel events when shipments transition into incoming or ready states."""
         current_states = {
             item["shipmentUid"]: item.get("stateCode", "")
             for item in items
@@ -130,10 +137,11 @@ class MyPupDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         }
 
         if self._known_states is None:
-            # Skip firing events on initial startup poll
+            # Skip emitting events on initial startup poll
             self._known_states = current_states
-            return
+            return []
 
+        events: list[tuple[str, dict[str, Any]]] = []
         for item in items:
             uid = item.get("shipmentUid")
             if not uid:
@@ -145,12 +153,13 @@ class MyPupDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
             if new_state == STATE_READY_FOR_PICKUP:
                 payload = _format_parcel(item, access_codes.get(uid, {}))
-                self.hass.bus.async_fire(EVENT_PARCEL_READY, payload)
+                events.append((EVENT_TYPE_PARCEL_READY, payload))
             elif new_state in INCOMING_STATES and old_state not in INCOMING_STATES:
                 payload = _format_parcel(item)
-                self.hass.bus.async_fire(EVENT_PARCEL_INCOMING, payload)
+                events.append((EVENT_TYPE_PARCEL_INCOMING, payload))
 
         self._known_states = current_states
+        return events
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
@@ -204,7 +213,7 @@ class MyPupDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 )
                 access_codes = dict(zip(ready_uids, results, strict=True))
 
-            self._fire_transition_events(items, access_codes)
+            self._pending_parcel_events = self._collect_transition_events(items, access_codes)
 
             return {
                 "shipments": items,

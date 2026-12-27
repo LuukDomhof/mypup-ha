@@ -25,7 +25,7 @@ from .coordinator import MyPupConfigEntry, MyPupDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BUTTON]
+PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BUTTON, Platform.EVENT]
 SERVICE_UNLOCK_LOCKER = "unlock_locker"
 SERVICE_UNLOCK_SCHEMA = vol.Schema(
     {
